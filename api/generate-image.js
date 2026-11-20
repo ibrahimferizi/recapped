@@ -49,7 +49,7 @@ function buildPrompt(colors, genre, variantIndex) {
     const geometry = Object.hasOwn(GENRE_GEOMETRY, genreKey) ? GENRE_GEOMETRY[genreKey] : DEFAULT_GEOMETRY;
     const dominant = variant.picks.map(i => palette[i]).join(', ');
 
-    return `premium abstract visual identity artwork, vertical mobile poster, dominant palette ${dominant}, pure abstract geometric design, non-representational, ${geometry}, ${variant.structure}, ${variant.mood}, modular graphic system, stacked geometric layers, cropped oversized forms, framing devices, rhythmic composition, bold negative space, high contrast, clean focal area in upper center, visual complexity around edges, lower section suitable for statistics overlay, modern branding artwork, graphic poster design, contemporary visual identity, generative design system, 2d graphic design, minimal depth, no humans, no people, no portraits, no faces, no eyes, no bodies, no silhouettes, no clothing, no musicians, no performers, no photography, no album covers, no typography, no text, no logos, no icons`;
+    return `premium abstract visual identity artwork, vertical mobile poster, dominant palette ${dominant}, pure abstract geometric design, non-representational, ${geometry}, ${variant.structure}, ${variant.mood}, modular graphic system, stacked geometric layers, cropped oversized forms, framing devices, rhythmic composition, bold negative space, high contrast, clean focal area in upper center, visual complexity around edges, modern branding artwork, graphic poster design, contemporary visual identity, generative design system, 2d graphic design, minimal depth, no humans, no people, no portraits, no faces, no eyes, no bodies, no silhouettes, no clothing, no musicians, no performers, no photography, no album covers, no typography, no text, no logos, no icons`;
 }
 
 export default async function handler(req, res) {
@@ -89,7 +89,7 @@ export default async function handler(req, res) {
 
     const prompt = buildPrompt(colorList, genre.trim(), Number(variant));
 
-    const url = `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?model=flux&width=1080&height=1920&nologo=true`;
+    const url = `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?model=klein&width=1080&height=1920&nologo=true`;
 
     try {
         const response = await fetch(url, {

@@ -340,12 +340,13 @@ async function startFlow(timeRange) {
         setStep('step-card', 'active');
 
         currentCanvases = await Promise.all(
-            imageUrls.map(url =>
+            imageUrls.map((url, index) =>
                 generateCard(
                     url,
                     topArtists.items,
                     topTracks.items,
-                    topGenre
+                    topGenre,
+                    { colors, variant: index }
                 )
             )
         );

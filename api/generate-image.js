@@ -22,18 +22,18 @@ const GENRE_GEOMETRY = {
 const VARIANTS = [
     {
         picks: [0, 1, 2],
-        structure: 'repeating modular forms, offset frames, geometric rhythm',
+        structure: 'repeating modular forms, offset frames, geometric rhythm, stacked geometric layers, cropped oversized forms, framing devices',
         mood: 'dark dominant composition, strong contrast, concentrated highlights'
     },
     {
         picks: [2, 3, 1],
-        structure: 'warped geometric ribbons, layered structures, dynamic movement',
-        mood: 'bright open composition, lighter overall appearance, airy negative space'
+        structure: 'large overlapping circles, sweeping arcs, concentric rings, soft curved geometry, no rectangles',
+        mood: 'light off-white paper background, palette used for the shapes, airy negative space'
     },
     {
         picks: [4, 1, 0],
-        structure: 'optical patterns, stacked blocks, structured visual hierarchy',
-        mood: 'bold color-driven composition, high energy, large color fields'
+        structure: 'sharp diagonal shards, angular triangles, layered slanted planes, dynamic tension, no rectangles',
+        mood: 'full-bleed saturated color fields with tonal gradients, bold high energy composition'
     }
 ];
 
@@ -46,10 +46,12 @@ function buildPrompt(colors, genre, variantIndex) {
 
     const variant = VARIANTS[variantIndex];
     const genreKey = genre.toLowerCase();
-    const geometry = Object.hasOwn(GENRE_GEOMETRY, genreKey) ? GENRE_GEOMETRY[genreKey] : DEFAULT_GEOMETRY;
+    const geometry = variantIndex === 0
+        ? `${Object.hasOwn(GENRE_GEOMETRY, genreKey) ? GENRE_GEOMETRY[genreKey] : DEFAULT_GEOMETRY}, `
+        : '';
     const dominant = variant.picks.map(i => palette[i]).join(', ');
 
-    return `premium abstract visual identity artwork, vertical mobile poster, dominant palette ${dominant}, pure abstract geometric design, non-representational, ${geometry}, ${variant.structure}, ${variant.mood}, modular graphic system, stacked geometric layers, cropped oversized forms, framing devices, rhythmic composition, bold negative space, high contrast, clean focal area in upper center, visual complexity around edges, modern branding artwork, graphic poster design, contemporary visual identity, generative design system, 2d graphic design, minimal depth, no humans, no people, no portraits, no faces, no eyes, no bodies, no silhouettes, no clothing, no musicians, no performers, no photography, no album covers, no typography, no text, no logos, no icons`;
+    return `premium abstract visual identity artwork, vertical mobile poster, dominant palette ${dominant}, pure abstract geometric design, non-representational, ${geometry}${variant.structure}, ${variant.mood}, bold negative space, high contrast, clean focal area in upper center, visual complexity around edges, modern branding artwork, graphic poster design, contemporary visual identity, generative design system, 2d graphic design, minimal depth, no humans, no people, no portraits, no faces, no eyes, no bodies, no silhouettes, no clothing, no musicians, no performers, no photography, no album covers, no typography, no text, no logos, no icons`;
 }
 
 export default async function handler(req, res) {

@@ -254,6 +254,29 @@ function resetLoadingSteps() {
 let selectedIndex = null;
 let currentCanvases = [];
 let lastTimeRange = null;
+let shareFiles = [];
+
+const canShareFiles = (() => {
+    if (!navigator.share || !navigator.canShare) {
+        return false;
+    }
+
+    try {
+        return navigator.canShare({
+            files: [new File([''], 'recapped.jpg', { type: 'image/jpeg' })]
+        });
+    } catch {
+        return false;
+    }
+})();
+
+function canvasToFile(canvas, fileName) {
+    return new Promise(resolve => {
+        canvas.toBlob(blob => {
+            resolve(blob ? new File([blob], fileName, { type: 'image/jpeg' }) : null);
+        }, 'image/jpeg', 0.95);
+    });
+}
 
 function getYearlyTimeRange() {
     const month = new Date().getMonth();
@@ -269,6 +292,7 @@ async function startFlow(timeRange) {
     lastTimeRange = timeRange;
     selectedIndex = null;
     currentCanvases = [];
+    shareFiles = [];
 
     resetLoadingSteps();
 
@@ -295,6 +319,7 @@ async function startFlow(timeRange) {
     });
 
     hide('btn-download');
+    hide('btn-share');
 
     document.getElementById('selection-status').textContent =
         'Select a recap to download it.';
@@ -350,6 +375,14 @@ async function startFlow(timeRange) {
                 )
             )
         );
+
+        if (canShareFiles) {
+            const fileName = `recapped-${timeRange === 'long_term' ? 'alltime' : 'thisyear'}.jpg`;
+
+            shareFiles = await Promise.all(
+                currentCanvases.map(canvas => canvasToFile(canvas, fileName))
+            );
+        }
 
         setStep('step-image', 'done');
         setStep('step-card', 'done');
@@ -459,6 +492,9 @@ function selectCard(index) {
         `Recap ${index + 1} selected.`;
 
     show('btn-download');
+    if (canShareFiles) {
+        show('btn-share');
+    }
 }
 
 document
@@ -487,6 +523,31 @@ document
                 );
 
         link.click();
+    });
+
+document
+    .getElementById('btn-share')
+    .addEventListener('click', async () => {
+        const file = shareFiles[selectedIndex];
+
+        if (selectedIndex === null || !file) {
+            return;
+        }
+
+        try {
+            await navigator.share({
+                files: [file],
+                title: 'My Recapped',
+                text: 'My listening recap, made with Recapped: https://recapped-music.vercel.app'
+            });
+        } catch (error) {
+            if (error?.name === 'AbortError') {
+                return;
+            }
+
+            document.getElementById('selection-status').textContent =
+                'Sharing isn’t available here. Use Download instead.';
+        }
     });
 
 document

@@ -59,9 +59,9 @@ export async function exchangeToken(code) {
 
     const response = await fetch('/api/exchange-token', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {'Content-Type': 'application/json'},
         credentials: 'include',
-        body: JSON.stringify({ code, verifier }),
+        body: JSON.stringify({code, verifier}),
     });
 
     if (!response.ok) {

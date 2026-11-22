@@ -1,7 +1,8 @@
 import dotenv from 'dotenv';
-import { mkdirSync, existsSync, writeFileSync } from 'node:fs';
+import {mkdirSync, existsSync, writeFileSync} from 'node:fs';
+import {buildPrompt, buildImageUrl, VARIANT_COUNT} from '../lib/prompt.js';
 
-dotenv.config({ path: '.env.local', quiet: true });
+dotenv.config({path: '.env.local', quiet: true});
 
 const KEY = process.env.POLLINATIONS_KEY;
 const OUT_DIR = 'public/images/fallback';
@@ -20,37 +21,10 @@ const FAMILIES = {
     neutral: ['f8f9fa', 'adb5bd', '6c757d', '343a40', '121212']
 };
 
-const GEOMETRY = 'modular composition, layered geometry, rhythmic patterns';
-
-const VARIANTS = [
-    {
-        picks: [0, 1, 2],
-        structure: 'repeating modular forms, offset frames, geometric rhythm',
-        mood: 'dark dominant composition, strong contrast, concentrated highlights'
-    },
-    {
-        picks: [2, 3, 1],
-        structure: 'warped geometric ribbons, layered structures, dynamic movement',
-        mood: 'bright open composition, lighter overall appearance, airy negative space'
-    },
-    {
-        picks: [4, 1, 0],
-        structure: 'optical patterns, stacked blocks, structured visual hierarchy',
-        mood: 'bold color-driven composition, high energy, large color fields'
-    }
-];
-
-function buildPrompt(palette, variantIndex) {
-    const variant = VARIANTS[variantIndex];
-    const dominant = variant.picks.map(i => palette[i]).join(', ');
-
-    return `premium abstract visual identity artwork, vertical mobile poster, dominant palette ${dominant}, pure abstract geometric design, non-representational, ${GEOMETRY}, ${variant.structure}, ${variant.mood}, modular graphic system, stacked geometric layers, cropped oversized forms, framing devices, rhythmic composition, bold negative space, high contrast, clean focal area in upper center, visual complexity around edges, modern branding artwork, graphic poster design, contemporary visual identity, generative design system, 2d graphic design, minimal depth, no humans, no people, no portraits, no faces, no eyes, no bodies, no silhouettes, no clothing, no musicians, no performers, no photography, no album covers, no typography, no text, no logos, no icons`;
-}
-
-mkdirSync(OUT_DIR, { recursive: true });
+mkdirSync(OUT_DIR, {recursive: true});
 
 for (const [family, palette] of Object.entries(FAMILIES)) {
-    for (let variant = 0; variant < VARIANTS.length; variant++) {
+    for (let variant = 0; variant < VARIANT_COUNT; variant++) {
         const file = `${OUT_DIR}/bg-${family}-${variant}.jpg`;
 
         if (existsSync(file)) {
@@ -58,10 +32,10 @@ for (const [family, palette] of Object.entries(FAMILIES)) {
             continue;
         }
 
-        const prompt = buildPrompt(palette, variant);
-        const url = `https://gen.pollinations.ai/image/${encodeURIComponent(prompt)}?model=klein&width=1080&height=1920&nologo=true`;
+        const prompt = buildPrompt(palette, '', variant);
+        const url = buildImageUrl(prompt);
         const response = await fetch(url, {
-            headers: { Authorization: `Bearer ${KEY}` }
+            headers: {Authorization: `Bearer ${KEY}`}
         });
 
         if (!response.ok) {

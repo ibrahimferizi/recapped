@@ -1,12 +1,8 @@
-import { redis, isProd, isAllowedOrigin, getCookie } from '../lib/shared.js';
+import {redis, isProd, guard, getCookie} from '../lib/shared.js';
 
 export default async function handler(req, res) {
-    if (!isAllowedOrigin(req)) {
-        return res.status(403).json({ error: 'Forbidden' });
-    }
-
-    if (req.method !== 'POST') {
-        return res.status(405).json({ error: 'Method not allowed' });
+    if (!(await guard(req, res, {method: 'POST'}))) {
+        return;
     }
 
     const sessionId = getCookie(req, 'session_id');
@@ -19,5 +15,5 @@ export default async function handler(req, res) {
         `session_id=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax${isProd ? '; Secure' : ''}`
     ]);
 
-    res.status(200).json({ ok: true });
+    res.status(200).json({ok: true});
 }

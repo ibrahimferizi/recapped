@@ -6,7 +6,8 @@ let flushing = false;
 function savePending() {
     try {
         sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...pending.values()]));
-    } catch {}
+    } catch {
+    }
 }
 
 export async function flushRecapCompletions() {
@@ -24,7 +25,7 @@ export async function flushRecapCompletions() {
                 try {
                     const response = await fetch('/api/recap-completed', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
+                        headers: {'Content-Type': 'application/json'},
                         credentials: 'include',
                         keepalive: true,
                         signal: AbortSignal.timeout(10000),
@@ -37,7 +38,8 @@ export async function flushRecapCompletions() {
                     }
 
                     if (response.status === 401 || response.status === 403) break;
-                } catch {}
+                } catch {
+                }
 
                 if (attempt < 2) {
                     await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** attempt));
@@ -55,11 +57,12 @@ export async function flushRecapCompletions() {
 export function recordRecapCompletion(recapId) {
     try {
         if (!pending.has(recapId)) {
-            pending.set(recapId, { recapId, completedAt: new Date().toISOString() });
+            pending.set(recapId, {recapId, completedAt: new Date().toISOString()});
             savePending();
         }
         void flushRecapCompletions();
-    } catch {}
+    } catch {
+    }
 }
 
 try {
@@ -72,8 +75,11 @@ try {
             }
         }
     }
-} catch {}
+} catch {
+}
 
 if (typeof window !== 'undefined') {
-    window.addEventListener('online', () => { void flushRecapCompletions(); });
+    window.addEventListener('online', () => {
+        void flushRecapCompletions();
+    });
 }

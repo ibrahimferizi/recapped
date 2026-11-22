@@ -1,7 +1,7 @@
-import { getColor } from 'colorthief';
+import {getColor} from 'colorthief';
 
 async function fetchProxy(endpoint, params = {}) {
-    const query = new URLSearchParams({ endpoint, ...params });
+    const query = new URLSearchParams({endpoint, ...params});
     const response = await fetch(`/api/spotify-proxy?${query}`, {
         credentials: 'include',
     });
@@ -13,16 +13,12 @@ async function fetchProxy(endpoint, params = {}) {
     return response.json();
 }
 
-export async function getUser() {
-    return fetchProxy('me');
-}
-
 export async function getTopArtists(timeRange) {
-    return fetchProxy('top-artists', { time_range: timeRange });
+    return fetchProxy('top-artists', {time_range: timeRange});
 }
 
 export async function getTopTracks(timeRange) {
-    return fetchProxy('top-tracks', { time_range: timeRange });
+    return fetchProxy('top-tracks', {time_range: timeRange});
 }
 
 const genreCache = new Map();

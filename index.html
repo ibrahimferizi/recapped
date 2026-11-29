@@ -43,13 +43,29 @@
             </span>
         </button>
 
-        <button class="hero-note" id="beta-info-btn">
-            Currently in limited beta &#x00B7; <span>How does access work?</span>
-        </button>
+        <div class="beta-callout" id="beta-callout">
+            <div class="beta-callout-copy">
+                <span class="beta-callout-label">LIMITED BETA</span>
+                <p id="beta-callout-text">Only a few people can connect at a time. Join the queue to get your day.</p>
+            </div>
+
+            <button id="beta-info-btn" class="beta-callout-button" type="button">
+                <span id="beta-callout-action">Join the queue</span>
+                <span class="button-arrow" aria-hidden="true">
+                    <svg viewBox="0 0 20 20" fill="none">
+                        <path d="M4 10H16M11 5L16 10L11 15"
+                              stroke="currentColor"
+                              stroke-width="1.8"
+                              stroke-linecap="round"
+                              stroke-linejoin="round"/>
+                    </svg>
+                </span>
+            </button>
+        </div>
 
         <div id="auth-error" class="auth-error hidden" role="alert">
             <p id="auth-error-message"></p>
-            <button id="auth-beta-btn" class="auth-beta-button hidden">Request beta access</button>
+            <button id="auth-beta-btn" class="auth-beta-button hidden">Join the queue</button>
         </div>
     </main>
 
@@ -128,31 +144,135 @@
             <h2>Recapped is still in development.</h2>
 
             <p>
-                Recapped currently uses Spotify's Development Mode,
-                which limits the number of people who can connect.
+                Recapped uses Spotify's Development Mode, which only lets a handful
+                of people connect at a time. Join the queue and you'll get at least
+                a full day of access as soon as there's room.
             </p>
 
-            <p>
-                Want to try it? Send me the email address associated
-                with your Spotify account and I'll add you to the beta.
-            </p>
+            <div id="access-checking" class="access-step hidden" role="status">
+                <span class="auth-spinner" aria-hidden="true"></span>
+                <span class="access-note">Checking your place&hellip;</span>
+            </div>
 
-            <a href="mailto:feriziibrahim824@gmail.com?subject=Recapped%20Beta%20Access" class="beta-email-button">
-                Request beta access
-                <span class="button-arrow" aria-hidden="true">
-                <svg viewBox="0 0 20 20" fill="none">
-                    <path d="M4 10H16M11 5L16 10L11 15"
-                          stroke="currentColor"
-                          stroke-width="1.8"
-                          stroke-linecap="round"
-                          stroke-linejoin="round"/>
-                </svg>
-                </span>
-            </a>
+            <div id="access-request" class="access-step hidden">
+                <form id="access-request-form" class="access-form" novalidate>
+                    <div class="access-field">
+                        <label for="access-name">Your name</label>
+                        <input id="access-name" class="access-input" type="text" name="name"
+                               autocomplete="given-name" maxlength="60" placeholder="Ana">
+                    </div>
+
+                    <div class="access-field">
+                        <label for="access-email">Spotify account email</label>
+                        <input id="access-email" class="access-input" type="email" name="email"
+                               autocomplete="email" inputmode="email" maxlength="254"
+                               placeholder="you@example.com" required>
+                        <p class="access-note">
+                            This must be the same email as your Spotify account, or you won't be
+                            able to log in.
+                            <a href="https://www.spotify.com/account/profile/" target="_blank"
+                               rel="noopener noreferrer">Check it on your Spotify profile</a>.
+                        </p>
+                    </div>
+
+                    <div id="access-request-error" class="access-error hidden" role="alert"></div>
+
+                    <button id="access-send" class="access-submit" type="submit">
+                        <span class="access-submit-label">Send me a code</span>
+                        <span class="button-arrow" aria-hidden="true">
+                            <svg viewBox="0 0 20 20" fill="none">
+                                <path d="M4 10H16M11 5L16 10L11 15"
+                                      stroke="currentColor"
+                                      stroke-width="1.8"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </button>
+                </form>
+            </div>
+
+            <div id="access-code" class="access-step hidden">
+                <form id="access-code-form" class="access-form" novalidate>
+                    <div class="access-field">
+                        <label for="access-code-input">6-digit code</label>
+                        <input id="access-code-input" class="access-input access-code-input" type="text"
+                               inputmode="numeric" autocomplete="one-time-code" maxlength="9"
+                               placeholder="123456">
+                        <p class="access-note">
+                            We sent a code to <strong id="access-code-target"></strong>.
+                            It expires in 10 minutes. Check your spam folder if you don't see it.
+                        </p>
+                    </div>
+
+                    <div id="access-code-error" class="access-error hidden" role="alert"></div>
+
+                    <button id="access-verify" class="access-submit" type="submit">
+                        <span class="access-submit-label">Continue</span>
+                        <span class="button-arrow" aria-hidden="true">
+                            <svg viewBox="0 0 20 20" fill="none">
+                                <path d="M4 10H16M11 5L16 10L11 15"
+                                      stroke="currentColor"
+                                      stroke-width="1.8"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                    </button>
+
+                    <div class="access-row">
+                        <button id="access-resend" class="access-link" type="button" disabled>Send a new code</button>
+                        <button id="access-change-email" class="access-link" type="button">Use a different email
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div id="access-status" class="access-step hidden">
+                <h3 id="access-status-title" class="access-status-title" tabindex="-1"></h3>
+
+                <div id="access-facts" class="access-facts hidden"></div>
+                <div id="access-lines" class="access-lines"></div>
+
+                <div id="access-status-error" class="access-error hidden" role="alert"></div>
+
+                <button id="access-connect" class="access-submit hidden" type="button">
+                    <span>Connect with Spotify</span>
+                    <span class="button-arrow" aria-hidden="true">
+                            <svg viewBox="0 0 20 20" fill="none">
+                                <path d="M4 10H16M11 5L16 10L11 15"
+                                      stroke="currentColor"
+                                      stroke-width="1.8"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                </button>
+
+                <button id="access-rejoin" class="access-submit hidden" type="button">
+                    <span>Join the queue again</span>
+                    <span class="button-arrow" aria-hidden="true">
+                            <svg viewBox="0 0 20 20" fill="none">
+                                <path d="M4 10H16M11 5L16 10L11 15"
+                                      stroke="currentColor"
+                                      stroke-width="1.8"
+                                      stroke-linecap="round"
+                                      stroke-linejoin="round"/>
+                            </svg>
+                        </span>
+                </button>
+
+                <div class="access-row">
+                    <button id="access-refresh" class="access-link hidden" type="button">Check again</button>
+                    <button id="access-forget" class="access-link" type="button">Use a different email</button>
+                </div>
+            </div>
 
             <p class="privacy-note">
-                Your Spotify listening history is used to generate your
-                recap and is not stored by Recapped.
+                We only use your email to send your code and access updates. It's deleted about
+                30 days after your access ends. Your Spotify listening history is used to
+                generate your recap and is not stored by Recapped.
+                Trouble? <a href="mailto:feriziibrahim824@gmail.com?subject=Recapped%20Beta%20Access">Email me</a>.
             </p>
         </div>
     </div>

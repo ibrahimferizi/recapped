@@ -27,6 +27,12 @@ function fakeRedis() {
             return values.has(key) ? values.get(key) : null;
         },
 
+        async set(key, value) {
+            values.set(key, value);
+
+            return 'OK';
+        },
+
         async hget(key, field) {
             return hash(key).get(field) ?? null;
         },
@@ -426,4 +432,69 @@ test('logs never contain email addresses', async () => {
 
     assert.ok(logs.length > 0);
     assert.ok(logs.every(line => !line.includes('@')));
+});
+
+test('every finished run leaves a record with the time and counts but no emails', async () => {
+    const {store, runner, joinAll} = setup();
+
+    await joinAll(['a', 'b']);
+    await runner.run();
+
+    const record = await store.lastRun();
+
+    assert.equal(record.ok, true);
+    assert.equal(record.added, 2);
+    assert.equal(record.today, '2026-11-28');
+    assert.ok(record.at);
+    assert.ok(!JSON.stringify(record).includes('@'));
+});
+
+test('a quiet day is recorded too, so the schedule can be seen working', async () => {
+    const {store, runner} = setup();
+
+    await runner.run();
+
+    assert.deepEqual({ok: (await store.lastRun()).ok, added: (await store.lastRun()).added}, {ok: true, added: 0});
+});
+
+test('a failed run is recorded with its error code', async () => {
+    const {store, dash, runner} = setup();
+
+    dash.state.sessionError = new DashError('INVALID_GRANT', 'Spotify refused the stored refresh token');
+
+    await assert.rejects(runner.run());
+
+    const record = await store.lastRun();
+
+    assert.equal(record.ok, false);
+    assert.equal(record.error, 'INVALID_GRANT');
+    assert.ok(!JSON.stringify(record).includes('@'));
+});
+
+test('a skipped run does not overwrite the record of the run that is in progress', async () => {
+    const {store, dash, runner} = setup();
+
+    await runner.run();
+
+    const before = await store.lastRun();
+
+    dash.state.sessionError = new DashError('LOCKED', 'Another dashboard run is in progress');
+    await runner.run();
+
+    assert.deepEqual(await store.lastRun(), before);
+});
+
+test('a failure to save the record never fails the batch', async () => {
+    const {store, logs, runner, joinAll} = setup();
+
+    store.recordRun = async () => {
+        throw new Error('redis down');
+    };
+
+    await joinAll(['a']);
+
+    const summary = await runner.run();
+
+    assert.equal(summary.added, 1);
+    assert.ok(logs.some(line => line.includes('batch_record_failed')));
 });

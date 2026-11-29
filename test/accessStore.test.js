@@ -23,6 +23,12 @@ function fakeRedis() {
             return values.has(key) ? values.get(key) : null;
         },
 
+        async set(key, value) {
+            values.set(key, value);
+
+            return 'OK';
+        },
+
         async hget(key, field) {
             return hash(key).get(field) ?? null;
         },
@@ -237,4 +243,17 @@ test('purge deletes only people whose day ended more than thirty days ago', asyn
         state: 'ended',
         endedDay: '2026-11-20'
     });
+});
+
+test('a run record keeps the time and counts, and a newer one replaces it', async () => {
+    const {clock, store} = setup();
+
+    assert.equal(await store.lastRun(), null);
+
+    await store.recordRun({ok: true, added: 2, removed: 1});
+    assert.deepEqual(await store.lastRun(), {at: '2026-11-28T11:00:00.000Z', ok: true, added: 2, removed: 1});
+
+    clock.ms += 86400000;
+    await store.recordRun({ok: false, error: 'INVALID_GRANT'});
+    assert.deepEqual(await store.lastRun(), {at: '2026-11-29T11:00:00.000Z', ok: false, error: 'INVALID_GRANT'});
 });

@@ -1,8 +1,13 @@
+import {openAccess} from './access.js';
+
 export function initModals() {
     const betaModal = document.getElementById('beta-modal');
     const aboutModal = document.getElementById('about-modal');
 
-    const openBetaModal = () => betaModal.classList.remove('hidden');
+    const openBetaModal = () => {
+        betaModal.classList.remove('hidden');
+        openAccess();
+    };
     const closeBetaModal = () => betaModal.classList.add('hidden');
     const openAboutModal = () => aboutModal.classList.remove('hidden');
     const closeAboutModal = () => aboutModal.classList.add('hidden');

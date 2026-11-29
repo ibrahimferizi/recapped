@@ -1,8 +1,10 @@
+import './access.css';
 import {inject} from '@vercel/analytics';
 import {injectSpeedInsights} from '@vercel/speed-insights';
 
 import {initShowcase} from './showcase.js';
 import {initModals} from './modals.js';
+import {initAccess} from './access.js';
 import {initSession} from './session.js';
 import {initResultActions, resetResults} from './results.js';
 import {startFlow, getYearlyTimeRange, retryLastFlow} from './flow.js';
@@ -13,6 +15,7 @@ injectSpeedInsights();
 
 initShowcase();
 initModals();
+initAccess();
 initResultActions();
 
 document

@@ -37,7 +37,7 @@ async function checkSession() {
             sessionStorage.removeItem('oauth_state');
             showLoginError(
                 authError === 'access_denied'
-                    ? 'Spotify access wasn’t granted. If you cancelled, you can try again. If your account isn’t in the beta yet, request access below.'
+                    ? 'Spotify access wasn’t granted. If you cancelled, you can try again. If your account isn’t in the beta yet, join the queue below.'
                     : 'Spotify couldn’t complete your login. Please try again.',
                 authError === 'access_denied'
             );
@@ -71,7 +71,7 @@ async function checkSession() {
             show('screen-main');
             showView(choiceView);
         } else if (accessDenied) {
-            showLoginError('This Spotify account may not be on the beta list yet. Recapped runs in Spotify’s Development Mode, which limits who can connect. Tap “Request beta access” below to see how to get added.', true);
+            showLoginError('This Spotify account may not be on the beta list yet. Recapped runs in Spotify’s Development Mode, which limits who can connect. Tap “Join the queue” below to get added.', true);
         } else if (code || status !== 401) {
             showLoginError(status === 429
                 ? 'Too many login checks right now. Please wait a minute and try again.'

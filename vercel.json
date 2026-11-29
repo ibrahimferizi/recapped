@@ -3,6 +3,17 @@
   "outputDirectory": "dist",
   "devCommand": "vite --port $PORT",
   "installCommand": "npm install",
+  "crons": [
+    {
+      "path": "/api/cron/batch",
+      "schedule": "0 23 * * *"
+    }
+  ],
+  "functions": {
+    "api/cron/batch.js": {
+      "maxDuration": 60
+    }
+  },
   "headers": [
     {
       "source": "/(.*)",

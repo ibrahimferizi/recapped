@@ -1,0 +1,137 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {planBatch, estimateDay, sortQueue, reconcile} from '../lib/queue.js';
+
+const NOON = new Date('2026-11-28T11:00:00Z');
+
+function person(name, requestedAt, extra = {}) {
+    return {email: `${name}@example.com`, name, requestedAt, ...extra};
+}
+
+function names(users) {
+    return users.map(user => user.name);
+}
+
+test('an empty dashboard fills from the queue in request order', () => {
+    const queue = [person('f', 6), person('c', 3), person('a', 1), person('e', 5), person('b', 2), person('d', 4)];
+    const plan = planBatch({now: NOON, capacity: 4, active: [], queue});
+
+    assert.deepEqual(names(plan.add), ['a', 'b', 'c', 'd']);
+    assert.deepEqual(names(plan.next.queue), ['e', 'f']);
+    assert.deepEqual(plan.remove, []);
+    assert.ok(plan.add.every(user => user.startDay === '2026-11-28'));
+});
+
+test('waiting people get tomorrow, then the day after, by position', () => {
+    const queue = Array.from({length: 10}, (_, i) => person(`u${i}`, i));
+    const plan = planBatch({now: NOON, capacity: 4, active: [], queue});
+
+    assert.deepEqual(plan.estimates.map(e => e.day), [
+        '2026-11-29', '2026-11-29', '2026-11-29', '2026-11-29', '2026-11-30', '2026-11-30'
+    ]);
+});
+
+test('yesterday\'s users come off and the queue moves up', () => {
+    const active = ['a', 'b', 'c', 'd'].map((name, i) => person(name, i, {startDay: '2026-11-27'}));
+    const queue = [person('e', 10), person('f', 11), person('g', 12)];
+    const plan = planBatch({now: NOON, capacity: 4, active, queue});
+
+    assert.deepEqual(names(plan.remove), ['a', 'b', 'c', 'd']);
+    assert.deepEqual(names(plan.add), ['e', 'f', 'g']);
+    assert.deepEqual(names(plan.next.active), ['e', 'f', 'g']);
+    assert.deepEqual(plan.next.queue, []);
+});
+
+test('running the batch twice on the same day changes nothing the second time', () => {
+    const queue = Array.from({length: 6}, (_, i) => person(`u${i}`, i));
+    const first = planBatch({now: NOON, capacity: 4, active: [], queue});
+    const second = planBatch({
+        now: new Date('2026-11-28T11:05:00Z'),
+        capacity: 4,
+        active: first.next.active,
+        queue: first.next.queue
+    });
+
+    assert.deepEqual(second.remove, []);
+    assert.deepEqual(second.add, []);
+    assert.deepEqual(second.next, first.next);
+});
+
+test('a lower capacity admits fewer people', () => {
+    const queue = Array.from({length: 5}, (_, i) => person(`u${i}`, i));
+    const plan = planBatch({now: NOON, capacity: 3, active: [], queue});
+
+    assert.equal(plan.add.length, 3);
+    assert.equal(plan.next.queue.length, 2);
+});
+
+test('zero capacity admits nobody and gives no estimates', () => {
+    const plan = planBatch({now: NOON, capacity: 0, active: [], queue: [person('a', 1)]});
+
+    assert.deepEqual(plan.add, []);
+    assert.deepEqual(plan.estimates, [{email: 'a@example.com', day: null}]);
+});
+
+test('duplicate emails in different case are admitted once', () => {
+    const queue = [
+        {email: 'Same@Example.com', name: 'first', requestedAt: 1},
+        {email: 'same@example.com ', name: 'second', requestedAt: 2}
+    ];
+    const plan = planBatch({now: NOON, capacity: 4, active: [], queue});
+
+    assert.deepEqual(names(plan.add), ['first']);
+    assert.deepEqual(plan.next.queue, []);
+});
+
+test('someone already active today is not added again', () => {
+    const active = [person('a', 1, {startDay: '2026-11-28'})];
+    const plan = planBatch({now: NOON, capacity: 4, active, queue: [person('a', 5), person('b', 6)]});
+
+    assert.deepEqual(names(plan.add), ['b']);
+    assert.deepEqual(names(plan.next.active), ['a', 'b']);
+});
+
+test('the day changes at Skopje midnight, not UTC midnight', () => {
+    const active = [person('a', 1, {startDay: '2026-11-28'})];
+    const before = planBatch({now: new Date('2026-11-28T22:30:00Z'), capacity: 4, active, queue: []});
+    const after = planBatch({now: new Date('2026-11-28T23:30:00Z'), capacity: 4, active, queue: []});
+
+    assert.deepEqual(before.remove, []);
+    assert.deepEqual(names(after.remove), ['a']);
+    assert.equal(after.today, '2026-11-29');
+});
+
+test('extra fields on queue entries survive', () => {
+    const plan = planBatch({now: NOON, capacity: 4, active: [], queue: [person('a', 1, {token: 'abc'})]});
+
+    assert.equal(plan.add[0].token, 'abc');
+});
+
+test('ties in request time are broken by email', () => {
+    const sorted = sortQueue([person('b', 1), person('a', 1)]);
+
+    assert.deepEqual(names(sorted), ['a', 'b']);
+});
+
+test('estimateDay rounds the position up to whole days', () => {
+    const today = '2026-11-28';
+
+    assert.equal(estimateDay({today, position: 1, capacity: 4}), '2026-11-29');
+    assert.equal(estimateDay({today, position: 4, capacity: 4}), '2026-11-29');
+    assert.equal(estimateDay({today, position: 5, capacity: 4}), '2026-11-30');
+    assert.equal(estimateDay({today, position: 0, capacity: 4}), null);
+    assert.equal(estimateDay({today, position: 1, capacity: 0}), null);
+});
+
+test('reconcile finds people missing from the dashboard and unexpected extras', () => {
+    const active = [person('a', 1), person('b', 2)];
+    const dashboard = [
+        {email: 'A@example.com'},
+        {email: 'owner@example.com'},
+        {email: 'stranger@example.com'}
+    ];
+    const result = reconcile({dashboard, active, protectedEmails: ['Owner@Example.com']});
+
+    assert.deepEqual(names(result.missing), ['b']);
+    assert.deepEqual(result.unexpected, [{email: 'stranger@example.com'}]);
+});

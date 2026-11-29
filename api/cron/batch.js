@@ -4,7 +4,7 @@ import {createAccessStore} from '../../lib/accessStore.js';
 import {createSpotifyDash, DASHBOARD_OAUTH_CLIENT_ID} from '../../lib/spotifyDash.js';
 import {createMailer} from '../../lib/mail.js';
 import {createBatchRunner} from '../../lib/batch.js';
-import {emailKey} from '../../lib/queue.js';
+import {parseEmails} from '../../lib/queue.js';
 
 function digest(value) {
     return createHash('sha256').update(String(value)).digest();
@@ -38,10 +38,6 @@ export function createHandler({runner, cronSecret, log = console.log}) {
     };
 }
 
-function protectedEmails() {
-    return (process.env.ACCESS_PROTECTED_EMAILS || '').split(',').map(emailKey).filter(Boolean);
-}
-
 let handler;
 
 export default function batch(req, res) {
@@ -54,7 +50,7 @@ export default function batch(req, res) {
                 secretKey: process.env.DASH_TOKEN_KEY,
                 oauthClientId: DASHBOARD_OAUTH_CLIENT_ID,
                 appClientId: process.env.VITE_CLIENT_ID,
-                protectedEmails: protectedEmails()
+                protectedEmails: parseEmails(process.env.ACCESS_PROTECTED_EMAILS)
             }),
             mailer: createMailer({
                 clientId: process.env.GMAIL_CLIENT_ID,
@@ -62,7 +58,7 @@ export default function batch(req, res) {
                 refreshToken: process.env.GMAIL_REFRESH_TOKEN,
                 sender: process.env.GMAIL_SENDER
             }),
-            protectedEmails: protectedEmails(),
+            protectedEmails: parseEmails(process.env.ACCESS_PROTECTED_EMAILS),
             alertEmail: process.env.ACCESS_ALERT_EMAIL
         })
     });

@@ -129,7 +129,7 @@ function mockRes() {
     return res;
 }
 
-function setup({dailyCap = 200, guardOverride} = {}) {
+function setup({dailyCap = 200, guardOverride, protectedEmails = []} = {}) {
     const clock = {ms: Date.parse('2026-11-28T11:00:00Z')};
     const redis = fakeRedis(clock);
     const mails = [];
@@ -160,7 +160,7 @@ function setup({dailyCap = 200, guardOverride} = {}) {
 
         return {};
     });
-    const handler = createHandler({guard, store, codes, mailer, log: line => logs.push(line)});
+    const handler = createHandler({guard, store, codes, mailer, protectedEmails, log: line => logs.push(line)});
 
     async function call(body, method = 'POST') {
         const res = mockRes();
@@ -389,4 +389,29 @@ test('names are cleaned before they are stored', async () => {
 
     assert.equal(person.name.length, 60);
     assert.ok(!/[\u0000-\u001f]/.test(person.name));
+});
+
+test('a protected email is told it already has permanent access and is never queued', async () => {
+    const {store, signIn} = setup({protectedEmails: ['Owner@Example.com']});
+    const res = await signIn('owner@example.com', 'Owner');
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, {state: 'protected', email: 'owner@example.com'});
+    assert.deepEqual(await store.snapshot(), {active: [], queue: []});
+});
+
+test('asking for a code looks the same for a protected email, so nothing leaks before verification', async () => {
+    const {mails, call} = setup({protectedEmails: ['owner@example.com']});
+    const res = await call({action: 'request', email: 'owner@example.com'});
+
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, {ok: true, expiresInMinutes: 10});
+    assert.equal(mails.length, 1);
+});
+
+test('other emails are still queued when some are protected', async () => {
+    const {signIn} = setup({protectedEmails: ['owner@example.com']});
+    const res = await signIn('friend@example.com', 'Friend');
+
+    assert.equal(res.body.state, 'queued');
 });

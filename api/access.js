@@ -2,6 +2,7 @@ import {guard, redis} from '../lib/shared.js';
 import {createAccessStore} from '../lib/accessStore.js';
 import {createCodes} from '../lib/code.js';
 import {createMailer} from '../lib/mail.js';
+import {emailKey, parseEmails} from '../lib/queue.js';
 
 const EMAIL = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]+$/;
 const MAX_EMAIL_LENGTH = 254;
@@ -24,7 +25,9 @@ function cleanName(value) {
     return typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, MAX_NAME_LENGTH) : '';
 }
 
-export function createHandler({guard, store, codes, mailer, log = console.log}) {
+export function createHandler({guard, store, codes, mailer, protectedEmails = [], log = console.log}) {
+    const owners = new Set(protectedEmails.map(emailKey));
+
     async function requestCode({email, body, res}) {
         const issued = await codes.issue({email, name: cleanName(body.name)});
 
@@ -69,6 +72,10 @@ export function createHandler({guard, store, codes, mailer, log = console.log}) 
             }
 
             return res.status(400).json({error: 'That code has expired, please ask for a new one'});
+        }
+
+        if (owners.has(email)) {
+            return res.status(200).json({state: 'protected', email});
         }
 
         const joined = await store.join({email, name: result.name});
@@ -131,6 +138,7 @@ export default function access(req, res) {
         guard,
         store: createAccessStore({redis}),
         codes: createCodes({redis, secret: process.env.ACCESS_CODE_SECRET}),
+        protectedEmails: parseEmails(process.env.ACCESS_PROTECTED_EMAILS),
         mailer: createMailer({
             clientId: process.env.GMAIL_CLIENT_ID,
             clientSecret: process.env.GMAIL_CLIENT_SECRET,

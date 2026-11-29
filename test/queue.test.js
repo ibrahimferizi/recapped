@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {planBatch, estimateDay, sortQueue, reconcile} from '../lib/queue.js';
+import {planBatch, estimateDay, sortQueue, reconcile, parseEmails} from '../lib/queue.js';
 
 const NOON = new Date('2026-11-28T11:00:00Z');
 
@@ -31,15 +31,63 @@ test('waiting people get tomorrow, then the day after, by position', () => {
     ]);
 });
 
-test('yesterday\'s users come off and the queue moves up', () => {
+test('only as many of yesterday\'s users come off as the queue needs, oldest first', () => {
     const active = ['a', 'b', 'c', 'd'].map((name, i) => person(name, i, {startDay: '2026-11-27'}));
     const queue = [person('e', 10), person('f', 11), person('g', 12)];
     const plan = planBatch({now: NOON, capacity: 4, active, queue});
 
-    assert.deepEqual(names(plan.remove), ['a', 'b', 'c', 'd']);
+    assert.deepEqual(names(plan.remove), ['a', 'b', 'c']);
     assert.deepEqual(names(plan.add), ['e', 'f', 'g']);
-    assert.deepEqual(names(plan.next.active), ['e', 'f', 'g']);
+    assert.deepEqual(names(plan.next.active), ['d', 'e', 'f', 'g']);
     assert.deepEqual(plan.next.queue, []);
+});
+
+test('with nobody waiting nobody is removed', () => {
+    const active = ['a', 'b', 'c', 'd'].map((name, i) => person(name, i, {startDay: '2026-11-20'}));
+    const plan = planBatch({now: NOON, capacity: 4, active, queue: []});
+
+    assert.deepEqual(plan.remove, []);
+    assert.deepEqual(names(plan.next.active), ['a', 'b', 'c', 'd']);
+});
+
+test('the longest staying people are removed first', () => {
+    const active = [
+        person('d', 4, {startDay: '2026-11-27'}),
+        person('b', 2, {startDay: '2026-11-26'}),
+        person('a', 1, {startDay: '2026-11-25'}),
+        person('c', 3, {startDay: '2026-11-27'})
+    ];
+    const plan = planBatch({now: NOON, capacity: 4, active, queue: [person('x', 10), person('y', 11)]});
+
+    assert.deepEqual(names(plan.remove), ['a', 'b']);
+});
+
+test('free slots are filled before anyone is removed', () => {
+    const active = [person('a', 1, {startDay: '2026-11-26'}), person('b', 2, {startDay: '2026-11-27'})];
+    const queue = [person('x', 10), person('y', 11), person('z', 12)];
+    const plan = planBatch({now: NOON, capacity: 4, active, queue});
+
+    assert.deepEqual(names(plan.add), ['x', 'y', 'z']);
+    assert.deepEqual(names(plan.remove), ['a']);
+    assert.deepEqual(names(plan.next.active), ['b', 'x', 'y', 'z']);
+});
+
+test('people inside their day are never removed however long the queue is', () => {
+    const active = ['a', 'b', 'c', 'd'].map((name, i) => person(name, i, {startDay: '2026-11-28'}));
+    const queue = [person('x', 10), person('y', 11), person('z', 12)];
+    const plan = planBatch({now: NOON, capacity: 4, active, queue});
+
+    assert.deepEqual(plan.remove, []);
+    assert.deepEqual(plan.add, []);
+    assert.deepEqual(names(plan.next.queue), ['x', 'y', 'z']);
+});
+
+test('a lowered capacity removes the oldest extra person even with nobody waiting', () => {
+    const active = ['a', 'b', 'c', 'd'].map((name, i) => person(name, i, {startDay: '2026-11-27'}));
+    const plan = planBatch({now: NOON, capacity: 3, active, queue: []});
+
+    assert.deepEqual(names(plan.remove), ['a']);
+    assert.deepEqual(names(plan.next.active), ['b', 'c', 'd']);
 });
 
 test('running the batch twice on the same day changes nothing the second time', () => {
@@ -93,12 +141,21 @@ test('someone already active today is not added again', () => {
 
 test('the day changes at Skopje midnight, not UTC midnight', () => {
     const active = [person('a', 1, {startDay: '2026-11-28'})];
-    const before = planBatch({now: new Date('2026-11-28T22:30:00Z'), capacity: 4, active, queue: []});
-    const after = planBatch({now: new Date('2026-11-28T23:30:00Z'), capacity: 4, active, queue: []});
+    const queue = [person('b', 5)];
+    const before = planBatch({now: new Date('2026-11-28T22:30:00Z'), capacity: 1, active, queue});
+    const after = planBatch({now: new Date('2026-11-28T23:30:00Z'), capacity: 1, active, queue});
 
     assert.deepEqual(before.remove, []);
+    assert.deepEqual(before.add, []);
     assert.deepEqual(names(after.remove), ['a']);
+    assert.deepEqual(names(after.add), ['b']);
     assert.equal(after.today, '2026-11-29');
+});
+
+test('parseEmails splits, trims, lowercases and drops blanks', () => {
+    assert.deepEqual(parseEmails(' Owner@Example.com, ,friend@example.com ,'), ['owner@example.com', 'friend@example.com']);
+    assert.deepEqual(parseEmails(undefined), []);
+    assert.deepEqual(parseEmails(''), []);
 });
 
 test('extra fields on queue entries survive', () => {

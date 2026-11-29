@@ -186,13 +186,13 @@ test('the welcome email names the deadline, the app and the matching email rule'
     const [mail] = mails;
 
     assert.match(mail.subject, /You are in/);
-    assert.match(mail.text, /23:59/);
+    assert.match(mail.text, /guaranteed until .*23:59/);
     assert.match(mail.text, /https:\/\/recapped-music\.vercel\.app/);
     assert.match(mail.text, /a@example\.com/);
     assert.match(mail.text, /otherwise it will not work/);
 });
 
-test('the next day yesterday\'s people come off and the queue moves up, and the owner stays', async () => {
+test('the next day only as many people come off as the queue needs, and the owner stays', async () => {
     const {clock, mails, runner, joinAll, emailsOf} = setup();
 
     await joinAll(['a', 'b', 'c', 'd', 'e', 'f']);
@@ -201,11 +201,41 @@ test('the next day yesterday\'s people come off and the queue moves up, and the 
 
     const summary = await runner.run();
 
-    assert.deepEqual(emailsOf(), [OWNER, 'e@example.com', 'f@example.com']);
-    assert.equal(summary.removed, 4);
+    assert.deepEqual(emailsOf(), [OWNER, 'c@example.com', 'd@example.com', 'e@example.com', 'f@example.com']);
+    assert.equal(summary.removed, 2);
     assert.equal(summary.added, 2);
     assert.equal(summary.waiting, 0);
     assert.equal(mails.length, 6);
+});
+
+test('with nobody waiting yesterday\'s people keep their access', async () => {
+    const {clock, mails, runner, joinAll, emailsOf} = setup();
+
+    await joinAll(['a', 'b']);
+    await runner.run();
+    clock.ms = Date.parse(DAY_TWO);
+
+    const summary = await runner.run();
+
+    assert.deepEqual(emailsOf(), [OWNER, 'a@example.com', 'b@example.com']);
+    assert.equal(summary.removed, 0);
+    assert.equal(summary.alerted, false);
+    assert.equal(mails.length, 2);
+});
+
+test('someone past their day who was removed by hand is marked finished, not reported missing', async () => {
+    const {clock, dash, store, runner, joinAll} = setup();
+
+    await joinAll(['a']);
+    await runner.run();
+    dash.list.splice(dash.list.findIndex(user => user.email === 'a@example.com'), 1);
+    clock.ms = Date.parse(DAY_TWO);
+
+    const summary = await runner.run();
+
+    assert.equal(summary.missing, 0);
+    assert.equal(summary.alerted, false);
+    assert.deepEqual((await store.snapshot()).active, []);
 });
 
 test('a quiet day still opens a dashboard session and sends nothing', async () => {
@@ -256,9 +286,10 @@ test('a failed add leaves that person queued, welcomes the others and alerts the
 });
 
 test('a failed removal is retried at the next run', async () => {
-    const {clock, dash, runner, joinAll, emailsOf} = setup();
+    const {clock, dash, store, runner, joinAll, emailsOf} = setup();
 
-    await joinAll(['a']);
+    store.capacity = async () => 1;
+    await joinAll(['a', 'b']);
     await runner.run();
     clock.ms = Date.parse(DAY_TWO);
     dash.state.failRemove.add('a@example.com');
@@ -273,7 +304,7 @@ test('a failed removal is retried at the next run', async () => {
     const second = await runner.run();
 
     assert.equal(second.failed, 0);
-    assert.ok(!emailsOf().includes('a@example.com'));
+    assert.deepEqual(emailsOf(), [OWNER, 'b@example.com']);
 });
 
 test('a stranger on the dashboard is reported and never removed', async () => {

@@ -79,7 +79,13 @@ function fakeDashboard({users = [], limit = 5} = {}) {
                 if (key === OWNER) {
                     failed.push({email: user.email, op: 'remove', code: 'PROTECTED'});
                 } else if (state.failRemove.has(key)) {
-                    failed.push({email: user.email, op: 'remove', code: 'HTTP', status: 500});
+                    failed.push({
+                        email: user.email,
+                        op: 'remove',
+                        code: 'HTTP',
+                        status: 500,
+                        detail: '{"error":"boom"}'
+                    });
                 } else {
                     if (index !== -1) {
                         list.splice(index, 1);
@@ -497,4 +503,18 @@ test('a failure to save the record never fails the batch', async () => {
 
     assert.equal(summary.added, 1);
     assert.ok(logs.some(line => line.includes('batch_record_failed')));
+});
+
+test('the alert for a failed removal includes what the dashboard answered', async () => {
+    const {clock, dash, store, mailsTo, runner, joinAll} = setup();
+
+    store.capacity = async () => 1;
+    await joinAll(['a', 'b']);
+    await runner.run();
+    clock.ms = Date.parse(DAY_TWO);
+    dash.state.failRemove.add('a@example.com');
+
+    await runner.run();
+
+    assert.match(mailsTo(ALERT)[0].text, /remove a@example\.com \(HTTP 500: \{"error":"boom"\}\)/);
 });

@@ -124,8 +124,8 @@ function fakeSpotify(names) {
             return respond(201, {ok: true});
         }
 
-        if (method === 'DELETE' && url.startsWith(`${USERS_URL}/`)) {
-            const id = decodeURIComponent(url.slice(USERS_URL.length + 1));
+        if (method === 'DELETE' && url.startsWith(`${USERS_URL}/id/`)) {
+            const id = decodeURIComponent(url.slice(USERS_URL.length + 4));
 
             if (state.failDelete.has(id)) {
                 return respond(500, {error: 'boom'});
@@ -330,7 +330,13 @@ test('one failed removal does not stop the others and shows up in failed', async
     const result = await dash.withSession(api => api.apply({remove: [{email: 'a@example.com'}, {email: 'b@example.com'}]}));
 
     assert.deepEqual(result.removed, ['b@example.com']);
-    assert.deepEqual(result.failed, [{email: 'a@example.com', op: 'remove', code: 'HTTP', status: 500}]);
+    assert.deepEqual(result.failed, [{
+        email: 'a@example.com',
+        op: 'remove',
+        code: 'HTTP',
+        status: 500,
+        detail: '{"error":"boom"}'
+    }]);
 });
 
 test('a dashboard rejection carries its status and never the access token', async () => {
@@ -340,7 +346,13 @@ test('a dashboard rejection carries its status and never the access token', asyn
 
     const result = await dash.withSession(api => api.apply({add: [{email: 'e@example.com'}]}));
 
-    assert.deepEqual(result.failed, [{email: 'e@example.com', op: 'add', code: 'HTTP', status: 400}]);
+    assert.deepEqual(result.failed, [{
+        email: 'e@example.com',
+        op: 'add',
+        code: 'HTTP',
+        status: 400,
+        detail: '{"error":"limit reached"}'
+    }]);
 
     await dash.withSession(async api => {
         await assert.rejects(api.add({email: 'e@example.com'}), error => {
@@ -435,4 +447,37 @@ test('every request carries a timeout signal', async () => {
     await watched.withSession(api => api.list());
     assert.equal(signals.length, 2);
     assert.ok(signals.every(signal => signal instanceof AbortSignal));
+});
+
+test('non-GET dashboard calls send a JSON content type like the browser does', async () => {
+    const {redis, spotify, vault} = setup({names: ['owner', 'a']});
+    const seen = [];
+
+    await vault.save('rt0');
+
+    const watched = build({
+        redis,
+        fetchImpl: async (url, options) => {
+            seen.push({method: options.method, type: options.headers['Content-Type']});
+
+            return spotify.fetch(url, options);
+        }
+    });
+
+    await watched.withSession(api => api.apply({remove: [{email: 'a@example.com'}]}));
+
+    assert.deepEqual(seen.filter(call => call.method === 'DELETE'), [{method: 'DELETE', type: 'application/json'}]);
+    assert.ok(seen.filter(call => call.method === 'GET').every(call => call.type === undefined));
+});
+
+test('a removal goes to the users/id path the dashboard itself uses', async () => {
+    const {spotify, vault, dash} = setup({names: ['owner', 'a']});
+
+    await vault.save('rt0');
+
+    const result = await dash.withSession(api => api.apply({remove: [{email: 'a@example.com'}]}));
+
+    assert.deepEqual(result.removed, ['a@example.com']);
+    assert.ok(spotify.state.calls.includes(`DELETE ${USERS_URL}/id/id-a`));
+    assert.ok(!spotify.state.calls.includes(`DELETE ${USERS_URL}/id-a`));
 });

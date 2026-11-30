@@ -76,7 +76,7 @@
     <a class="back" href="/">&larr; Back to Recapped</a>
 
     <h1>Privacy Policy</h1>
-    <p class="updated">Last updated: November 1, 2026</p>
+    <p class="updated">Last updated: November 29, 2026</p>
 
     <p>
         Recapped is an independent personal project by Ibrahim Ferizi. It is not
@@ -88,9 +88,10 @@
     <p>
         You log in on Spotify's own page, so Recapped never sees your Spotify
         password. Recapped asks for one permission, <code>user-top-read</code>,
-        which lets it read your top artists and top tracks. It does not request
-        your email address, playlists, or playback, and it cannot change anything
-        in your account.
+        which lets it read your top artists and top tracks. It does not ask Spotify
+        for your email address, playlists, or playback, and it cannot change anything
+        in your account. (If you join the access queue described below, you give me
+        your email address yourself.)
     </p>
     <p>
         When you create a recap, Recapped fetches your top artists and tracks for
@@ -119,22 +120,82 @@
             same recap is not counted twice, and a daily total is increased by one.
         </li>
         <li>
+            <strong>Access queue record.</strong> Only if you ask for access (see
+            section 3). Your email address, the name you typed (or the start of your
+            email if you left it blank), when you asked, your status (waiting,
+            active or finished), and the day your access started or ended. It also
+            holds a one-way hash of a status token that lets your browser check your
+            place; the token itself is not kept on the server. A record is deleted
+            about 30 days after your access ends. While you are waiting or have
+            access, it is kept, and you can ask me to delete it sooner.
+        </li>
+        <li>
+            <strong>Verification codes.</strong> When you ask for a code, only a keyed
+            hash of it is kept, for 10 minutes, together with a count of wrong
+            attempts. A short marker, stored under a hash of your email rather than the
+            address itself, stops a new code being sent more than once a minute.
+        </li>
+        <li>
+            <strong>Operational counts.</strong> A daily total of emails sent and a
+            record of the latest daily access update (time and counts only). These
+            contain no personal data.
+        </li>
+        <li>
             <strong>Short-lived rate limits.</strong> To prevent abuse, counters are
-            kept for about a minute, keyed by your IP address or session ID.
+            kept for a few minutes, keyed by your IP address or session ID.
         </li>
         <li>
             <strong>In your browser.</strong> Temporary data in session storage
             while you log in and while a recap finishes. It is cleared when you
-            close the tab.
+            close the tab. If you request access, your email address and the status
+            token are also kept in local storage (<code>recapped_access</code>) so the page
+            can show your place. They stay until you choose "Use a different email" or
+            the server no longer recognizes the token.
         </li>
     </ul>
 
-    <h2>3. Services that receive data</h2>
+    <h2>3. Requesting access</h2>
+    <p>
+        Spotify only allows a small number of people to use an app like Recapped at
+        a time, so access runs through a waiting list. If you request access:
+    </p>
+    <ul>
+        <li>
+            You enter a name and the email address of your Spotify account. It has to
+            match, or Spotify will not let you log in.
+        </li>
+        <li>
+            I send you a 6-digit code by email. Entering it proves the address is
+            yours and puts you in the queue.
+        </li>
+        <li>
+            Once a day, people at the front of the queue are given access, and your
+            name and email are added to the list of allowed users of Recapped's
+            Spotify app. You get an email when that happens.
+        </li>
+        <li>
+            Your access lasts at least one full day. After that you are removed from the
+            allowed-user list when your slot is needed by someone who is waiting, or
+            when I remove you. You can ask for another day later.
+        </li>
+    </ul>
+
+    <h2>4. Services that receive data</h2>
     <ul>
         <li>
             <strong>Spotify</strong> handles login and provides your top artists and
             tracks. Album covers and an artist photo load directly from Spotify's
-            image servers into your browser, like any image on a website.
+            image servers into your browser, like any image on a website. If you are
+            given access, your name and email are also entered into the user list of
+            Recapped's Spotify app, which is how Spotify allows you to log in; Spotify's
+            own privacy policy applies to that data.
+        </li>
+        <li>
+            <strong>Google (Gmail)</strong> delivers the emails Recapped sends you, such
+            as your code and the notice that your access is open. They are sent from a
+            dedicated address through the Gmail API, so Google receives your email address
+            and the content of each message. Copies stay in that mailbox's Sent folder
+            until I delete them.
         </li>
         <li>
             <strong>Vercel</strong> hosts Recapped. Like any host, it keeps standard
@@ -143,7 +204,7 @@
             speed; see Vercel's documentation for exactly what they collect.
         </li>
         <li>
-            <strong>Upstash</strong> stores the session and counter data described above.
+            <strong>Upstash</strong> stores the session, queue and counter data described above.
         </li>
         <li>
             <strong>Last.fm</strong> receives the names of your top artists from my
@@ -158,14 +219,14 @@
         </li>
     </ul>
 
-    <h2>4. Example recaps on the home page</h2>
+    <h2>5. Example recaps on the home page</h2>
     <p>
         The recaps shown in the "From the community" section were shared by the
         people who made them, with their permission. If you appear there and want
         yours removed, email me and I will take it down.
     </p>
 
-    <h2>5. Your choices</h2>
+    <h2>6. Your choices</h2>
     <ul>
         <li>
             <strong>Log out</strong> in the app to delete your session from the
@@ -177,25 +238,33 @@
                 page</a>.
         </li>
         <li>
-            <strong>Ask me</strong> by email about anything tied to you. Because
-            sessions are not linked to a name or email, logging out and revoking
-            access removes everything Recapped holds about you.
+            <strong>Clear your place</strong> in your browser by choosing "Use a different
+            email" in the access window, which removes the saved email and token from
+            local storage.
+        </li>
+        <li>
+            <strong>Ask me</strong> by email to delete your access record, and I will also
+            remove you from the Spotify allowed-user list. Sessions are not linked to a
+            name or email, so logging out and revoking access removes everything Recapped
+            holds from using the app. Only the access queue record is tied to your email.
         </li>
     </ul>
 
-    <h2>6. Security</h2>
+    <h2>7. Security</h2>
     <p>
         Recapped is served over HTTPS, your Spotify tokens are kept only on the
-        server, and requests to the server are checked and rate limited.
-        Recapped keeps the amount of data it holds small.
+        server, and requests to the server are checked and rate limited. Verification
+        codes and status tokens are stored only as hashes, and the credentials used to
+        manage the allowed-user list are stored encrypted. Recapped keeps the amount of
+        data it holds small.
     </p>
 
-    <h2>7. Changes</h2>
+    <h2>8. Changes</h2>
     <p>
         If this policy changes, the date at the top will change with it.
     </p>
 
-    <h2>8. Contact</h2>
+    <h2>9. Contact</h2>
     <p>
         Questions or requests:
         <a href="mailto:feriziibrahim824@gmail.com">feriziibrahim824@gmail.com</a>.

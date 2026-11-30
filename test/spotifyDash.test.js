@@ -75,6 +75,9 @@ function fakeSpotify(names) {
         nextId: 1,
         limit: 5,
         failDelete: new Set(),
+        rateLimit: null,
+        rateStatus: 400,
+        created: 0,
         calls: []
     };
 
@@ -107,12 +110,17 @@ function fakeSpotify(names) {
         }
 
         if (method === 'POST' && url === USERS_URL) {
+            if (state.rateLimit !== null && state.created >= state.rateLimit) {
+                return respond(state.rateStatus, {message: 'You can\'t add more than 5 users to an App in a 24 hour period.'});
+            }
+
             if (state.users.length >= state.limit) {
                 return respond(400, {error: 'limit reached'});
             }
 
             const {name, email} = JSON.parse(options.body);
 
+            state.created += 1;
             state.users.push({
                 id: `new-${state.nextId++}`,
                 name,
@@ -480,4 +488,46 @@ test('a removal goes to the users/id path the dashboard itself uses', async () =
     assert.deepEqual(result.removed, ['a@example.com']);
     assert.ok(spotify.state.calls.includes(`DELETE ${USERS_URL}/id/id-a`));
     assert.ok(!spotify.state.calls.includes(`DELETE ${USERS_URL}/id-a`));
+});
+
+test('a rate limit stops further adds, defers them and is not counted as a failure', async () => {
+    const {spotify, vault, dash} = setup({names: ['owner']});
+
+    spotify.state.rateLimit = 1;
+    await vault.save('rt0');
+
+    const result = await dash.withSession(api => api.apply({
+        add: [{email: 'a@example.com'}, {email: 'b@example.com'}, {email: 'c@example.com'}]
+    }));
+
+    assert.deepEqual(result.created, ['a@example.com']);
+    assert.deepEqual(result.added, ['a@example.com']);
+    assert.deepEqual(result.deferred, ['b@example.com', 'c@example.com']);
+    assert.deepEqual(result.failed, []);
+    assert.equal(spotify.state.calls.filter(call => call.startsWith(`POST ${USERS_URL}`)).length, 2);
+});
+
+test('a 429 from the dashboard is treated as a rate limit too', async () => {
+    const {spotify, vault, dash} = setup({names: ['owner']});
+
+    spotify.state.rateLimit = 0;
+    spotify.state.rateStatus = 429;
+    await vault.save('rt0');
+
+    const result = await dash.withSession(api => api.apply({add: [{email: 'a@example.com'}]}));
+
+    assert.deepEqual(result.deferred, ['a@example.com']);
+    assert.deepEqual(result.failed, []);
+});
+
+test('people already on the dashboard count as added but not as created', async () => {
+    const {vault, dash} = setup({names: ['owner', 'a']});
+
+    await vault.save('rt0');
+
+    const result = await dash.withSession(api => api.apply({add: [{email: 'a@example.com'}]}));
+
+    assert.deepEqual(result.added, ['a@example.com']);
+    assert.deepEqual(result.created, []);
+    assert.deepEqual(result.deferred, []);
 });

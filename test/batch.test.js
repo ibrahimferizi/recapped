@@ -7,7 +7,7 @@ import {emailKey} from '../lib/queue.js';
 
 const OWNER = 'owner@example.com';
 const ALERT = 'alerts@example.com';
-const DAY_ONE = '2026-11-28T11:00:00Z';
+const DAY_ONE = '2026-11-27T23:10:00Z';
 const DAY_TWO = '2026-11-28T23:30:00Z';
 
 function fakeRedis() {
@@ -57,7 +57,14 @@ function fakeRedis() {
 
 function fakeDashboard({users = [], limit = 5} = {}) {
     const list = [{id: 'id-owner', name: 'Owner', email: OWNER}, ...users];
-    const state = {sessions: 0, failAdd: new Set(), failRemove: new Set(), sessionError: null, listCalls: 0};
+    const state = {
+        sessions: 0,
+        failAdd: new Set(),
+        failRemove: new Set(),
+        sessionError: null,
+        listCalls: 0,
+        rateLimitAfter: null
+    };
     let next = 0;
 
     const api = {
@@ -70,7 +77,10 @@ function fakeDashboard({users = [], limit = 5} = {}) {
         async apply({remove = [], add = []}) {
             const removed = [];
             const added = [];
+            const created = [];
+            const deferred = [];
             const failed = [];
+            let limited = false;
 
             for (const user of remove) {
                 const key = emailKey(user.email);
@@ -100,17 +110,21 @@ function fakeDashboard({users = [], limit = 5} = {}) {
 
                 if (list.some(entry => emailKey(entry.email) === key)) {
                     added.push(user.email);
+                } else if (limited || (state.rateLimitAfter !== null && created.length >= state.rateLimitAfter)) {
+                    limited = true;
+                    deferred.push(user.email);
                 } else if (state.failAdd.has(key)) {
                     failed.push({email: user.email, op: 'add', code: 'HTTP', status: 500});
                 } else if (list.length >= limit) {
                     failed.push({email: user.email, op: 'add', code: 'NO_ROOM'});
                 } else {
                     list.push({id: `id-${++next}`, name: user.name, email: user.email});
+                    created.push(user.email);
                     added.push(user.email);
                 }
             }
 
-            return {removed, added, failed, after: await api.list()};
+            return {removed, added, created, deferred, failed, after: await api.list()};
         }
     };
 
@@ -517,4 +531,104 @@ test('the alert for a failed removal includes what the dashboard answered', asyn
     await runner.run();
 
     assert.match(mailsTo(ALERT)[0].text, /remove a@example\.com \(HTTP 500: \{"error":"boom"\}\)/);
+});
+
+test('the add budget caps how many people are let in and the rest wait', async () => {
+    const {store, mails, runner, joinAll, emailsOf} = setup();
+
+    await store.recordAdds(3);
+    await joinAll(['a', 'b', 'c', 'd']);
+
+    const summary = await runner.run();
+
+    assert.equal(summary.budget, 2);
+    assert.equal(summary.added, 2);
+    assert.equal(summary.waiting, 2);
+    assert.equal(summary.alerted, false);
+    assert.deepEqual(emailsOf(), [OWNER, 'a@example.com', 'b@example.com']);
+    assert.deepEqual(mails.map(mail => mail.to), ['a@example.com', 'b@example.com']);
+});
+
+test('real adds are counted, so a second batch less than a day later is limited', async () => {
+    const {clock, store, runner, joinAll, emailsOf} = setup();
+
+    await joinAll(['a', 'b', 'c', 'd']);
+    await runner.run();
+
+    assert.equal(await store.addBudget(), 1);
+
+    clock.ms = Date.parse('2026-11-28T23:05:00Z');
+    await joinAll(['e', 'f', 'g']);
+
+    const second = await runner.run();
+
+    assert.equal(second.budget, 1);
+    assert.equal(second.added, 1);
+    assert.equal(second.waiting, 2);
+    assert.equal(emailsOf().length, 5);
+});
+
+test('the budget comes back once a day has passed', async () => {
+    const {clock, store, runner, joinAll} = setup();
+
+    await joinAll(['a', 'b', 'c', 'd']);
+    await runner.run();
+    clock.ms += 24 * 3600000 + 6 * 60000;
+
+    assert.equal(await store.addBudget(), 5);
+});
+
+test('removals only happen as far as the budget lets new people in', async () => {
+    const {clock, store, runner, joinAll, emailsOf} = setup();
+
+    await joinAll(['a', 'b', 'c', 'd']);
+    await runner.run();
+    clock.ms = Date.parse('2026-11-28T23:05:00Z');
+    await joinAll(['e', 'f', 'g']);
+
+    await runner.run();
+
+    assert.deepEqual(emailsOf(), [OWNER, 'b@example.com', 'c@example.com', 'd@example.com', 'e@example.com']);
+    assert.equal((await store.snapshot()).queue.length, 2);
+});
+
+test('a rate-limit answer from the dashboard defers people quietly and they are admitted next time', async () => {
+    const {clock, dash, mails, mailsTo, runner, joinAll, emailsOf} = setup();
+
+    dash.state.rateLimitAfter = 1;
+    await joinAll(['a', 'b', 'c']);
+
+    const first = await runner.run();
+
+    assert.equal(first.added, 1);
+    assert.equal(first.deferred, 2);
+    assert.equal(first.failed, 0);
+    assert.equal(first.alerted, false);
+    assert.equal(mailsTo(ALERT).length, 0);
+    assert.equal(mails.length, 1);
+    assert.deepEqual(emailsOf(), [OWNER, 'a@example.com']);
+
+    dash.state.rateLimitAfter = null;
+    clock.ms += 25 * 3600000;
+
+    const second = await runner.run();
+
+    assert.equal(second.added, 2);
+    assert.equal(second.deferred, 0);
+    assert.deepEqual(emailsOf(), [OWNER, 'a@example.com', 'b@example.com', 'c@example.com']);
+});
+
+test('a failure to save the add count never fails the batch', async () => {
+    const {store, logs, runner, joinAll} = setup();
+
+    store.recordAdds = async () => {
+        throw new Error('redis down');
+    };
+
+    await joinAll(['a']);
+
+    const summary = await runner.run();
+
+    assert.equal(summary.added, 1);
+    assert.ok(logs.some(line => line.includes('batch_adds_record_failed')));
 });

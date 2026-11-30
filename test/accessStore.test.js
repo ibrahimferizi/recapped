@@ -257,3 +257,47 @@ test('a run record keeps the time and counts, and a newer one replaces it', asyn
     await store.recordRun({ok: false, error: 'INVALID_GRANT'});
     assert.deepEqual(await store.lastRun(), {at: '2026-11-29T11:00:00.000Z', ok: false, error: 'INVALID_GRANT'});
 });
+
+test('the add budget starts full and shrinks with each recorded add', async () => {
+    const {store} = setup();
+
+    assert.equal(await store.addBudget(), 5);
+
+    await store.recordAdds(3);
+    assert.equal(await store.addBudget(), 2);
+
+    await store.recordAdds(0);
+    assert.equal(await store.addBudget(), 2);
+
+    await store.recordAdds(4);
+    assert.equal(await store.addBudget(), 0);
+});
+
+test('adds stop counting after the 24 hour window and a short margin', async () => {
+    const {clock, store} = setup();
+
+    await store.recordAdds(2);
+    clock.ms += 12 * 3600000;
+    await store.recordAdds(2);
+
+    assert.equal(await store.addBudget(), 1);
+
+    clock.ms += 12 * 3600000 + 2 * 60000;
+    assert.equal(await store.addBudget(), 1);
+
+    clock.ms += 5 * 60000;
+    assert.equal(await store.addBudget(), 3);
+
+    clock.ms += 12 * 3600000;
+    assert.equal(await store.addBudget(), 5);
+});
+
+test('damaged add history is ignored instead of breaking the budget', async () => {
+    const {redis, store} = setup();
+
+    redis.values.set('recapped:access:adds', '{"not":"a list"}');
+    assert.equal(await store.addBudget(), 5);
+
+    redis.values.set('recapped:access:adds', JSON.stringify([Date.parse('2026-11-28T11:00:00Z'), 'x', null]));
+    assert.equal(await store.addBudget(), 4);
+});

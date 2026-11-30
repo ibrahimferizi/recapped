@@ -192,3 +192,36 @@ test('reconcile finds people missing from the dashboard and unexpected extras', 
     assert.deepEqual(names(result.missing), ['b']);
     assert.deepEqual(result.unexpected, [{email: 'stranger@example.com'}]);
 });
+
+test('an add budget caps admissions and keeps more people in place', () => {
+    const active = ['a', 'b', 'c', 'd'].map((name, i) => person(name, i, {startDay: '2026-11-27'}));
+    const queue = [person('x', 10), person('y', 11), person('z', 12)];
+    const plan = planBatch({now: NOON, capacity: 4, active, queue, maxAdds: 1});
+
+    assert.deepEqual(names(plan.add), ['x']);
+    assert.deepEqual(names(plan.remove), ['a']);
+    assert.deepEqual(names(plan.next.queue), ['y', 'z']);
+    assert.deepEqual(names(plan.next.active), ['b', 'c', 'd', 'x']);
+});
+
+test('with no budget nobody is added and nobody is removed', () => {
+    const active = ['a', 'b', 'c', 'd'].map((name, i) => person(name, i, {startDay: '2026-11-27'}));
+    const plan = planBatch({now: NOON, capacity: 4, active, queue: [person('x', 10)], maxAdds: 0});
+
+    assert.deepEqual(plan.add, []);
+    assert.deepEqual(plan.remove, []);
+    assert.deepEqual(names(plan.next.queue), ['x']);
+});
+
+test('a budget bigger than the room changes nothing', () => {
+    const queue = Array.from({length: 6}, (_, i) => person(`u${i}`, i));
+    const plan = planBatch({now: NOON, capacity: 4, active: [], queue, maxAdds: 99});
+
+    assert.equal(plan.add.length, 4);
+});
+
+test('a negative budget is treated as none', () => {
+    const plan = planBatch({now: NOON, capacity: 4, active: [], queue: [person('a', 1)], maxAdds: -3});
+
+    assert.deepEqual(plan.add, []);
+});

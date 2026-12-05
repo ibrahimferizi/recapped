@@ -807,6 +807,47 @@ body {
     opacity: 1;
 }
 
+.app-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.sponsor-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 999px;
+    color: #666666;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.sponsor-link:hover,
+.sponsor-link:focus-visible {
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+.sponsor-link-floating {
+    position: absolute;
+    top: 28px;
+    right: 40px;
+    z-index: 3;
+}
+
+@media (max-width: 800px) {
+    .sponsor-link-floating {
+        top: 16px;
+        right: 20px;
+    }
+}
+
 .recap-main {
     position: relative;
 

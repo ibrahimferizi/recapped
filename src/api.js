@@ -103,7 +103,7 @@ export async function getTopGenre(artists) {
     for (let i = 0; i < top25.length; i += GENRE_CONCURRENCY) {
         const genres = await Promise.all(
             top25.slice(i, i + GENRE_CONCURRENCY)
-                .map(artist => getArtistGenres(artist.name))
+                .map(artist => getArtistGenres(artist.name).catch(() => []))
         );
         genreResults.push(...genres);
     }

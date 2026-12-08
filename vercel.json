@@ -12,6 +12,9 @@
   "functions": {
     "api/cron/batch.js": {
       "maxDuration": 60
+    },
+    "api/genres.js": {
+      "maxDuration": 60
     }
   },
   "headers": [

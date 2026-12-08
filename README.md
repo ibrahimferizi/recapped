@@ -55,14 +55,14 @@ flowchart LR
 
 ## Architecture
 
-| Piece                     | Role                                                                                                                     |
-|---------------------------|--------------------------------------------------------------------------------------------------------------------------|
-| **Frontend** (`src/`)     | Vanilla JS modules for login, recap generation, canvas rendering, the showcase and the access panel                      |
-| **API routes** (`api/`)   | Serverless functions: token exchange, Spotify proxy, genres, image generation, usage counts, access queue, nightly batch |
-| **Shared logic** (`lib/`) | Request guard (origin checks and rate limits), prompt builder, queue planner, access store, codes, mailer, time helpers  |
-| **Upstash Redis**         | Sessions, rate limits, counters, queue and access records                                                                |
-| **Vercel Cron**           | Triggers the nightly batch                                                                                               |
-| **Gmail API**             | Sends verification codes and access emails                                                                               |
+| Piece                     | Role                                                                                                                                                                                   |
+|---------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| **Frontend** (`src/`)     | Vanilla JS modules for login, recap generation, canvas rendering, the showcase and the access panel                                                                                    |
+| **API routes** (`api/`)   | Serverless functions: token exchange, Spotify proxy, genres (MusicBrainz, cached in Redis, throttled to 1 request/second), image generation, usage counts, access queue, nightly batch |
+| **Shared logic** (`lib/`) | Request guard (origin checks and rate limits), prompt builder, queue planner, access store, codes, mailer, time helpers                                                                |
+| **Upstash Redis**         | Sessions, rate limits, counters, queue and access records                                                                                                                              |
+| **Vercel Cron**           | Triggers the nightly batch                                                                                                                                                             |
+| **Gmail API**             | Sends verification codes and access emails                                                                                                                                             |
 
 Design choices worth noting:
 
@@ -94,7 +94,7 @@ Design choices worth noting:
 
 - **Frontend:** Vite, Vanilla JS, HTML Canvas
 - **Backend:** Vercel Serverless Functions and Vercel Cron
-- **Data:** Spotify Web API, Last.fm API
+- **Data:** Spotify Web API, MusicBrainz (genre tags, CC BY-NC-SA 3.0)
 - **Image generation:** Pollinations.ai (FLUX.2 Klein 4B, released under Apache 2.0)
 - **Storage:** Upstash Redis
 - **Email:** Gmail API

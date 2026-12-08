@@ -207,9 +207,12 @@
             <strong>Upstash</strong> stores the session, queue and counter data described above.
         </li>
         <li>
-            <strong>Last.fm</strong> receives the names of your top artists from my
+            <strong>MusicBrainz</strong> receives the names of your top artists from my
             server, so genre tags can be looked up. It does not receive your name
-            or account details.
+            or account details. The genre results for each artist name are kept in
+            Upstash for up to 30 days so repeat lookups are faster; they are not
+            linked to you. Genre tags come from MusicBrainz and are available under
+            the Creative Commons Attribution-NonCommercial-ShareAlike 3.0 license.
         </li>
         <li>
             <strong>Pollinations</strong> generates the background artwork. My server

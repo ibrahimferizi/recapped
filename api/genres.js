@@ -1,11 +1,17 @@
-import {guard} from '../lib/shared.js';
+import {guard, redis} from '../lib/shared.js';
+import {createGenreLookup, BusyError, UpstreamError} from '../lib/genres.js';
 
 const MAX_ARTIST_LENGTH = 200;
 const RATE_LIMIT = 60;
 const WINDOW_SECONDS = 60;
 
+const lookupGenres = createGenreLookup({redis});
+
 export default async function handler(req, res) {
-    if (!(await guard(req, res, {ipLimit: {key: 'genres', limit: RATE_LIMIT, windowSeconds: WINDOW_SECONDS}}))) {
+    if (!(await guard(req, res, {
+        session: 'active',
+        ipLimit: {key: 'genres', limit: RATE_LIMIT, windowSeconds: WINDOW_SECONDS}
+    }))) {
         return;
     }
 
@@ -24,18 +30,19 @@ export default async function handler(req, res) {
     }
 
     try {
-        const response = await fetch(
-            `https://ws.audioscrobbler.com/2.0/?method=artist.getinfo&artist=${encodeURIComponent(artist.trim())}&api_key=${process.env.LASTFM_KEY}&format=json`
-        );
-
-        if (!response.ok) {
-            return res.status(500).json({error: 'Last.fm request failed'});
-        }
-
-        const data = await response.json();
-        const genres = data.artist?.tags?.tag?.map(t => t.name) || [];
+        const genres = await lookupGenres(artist);
         res.status(200).json({genres});
     } catch (err) {
+        if (err instanceof BusyError) {
+            res.setHeader('Retry-After', '5');
+            return res.status(503).json({error: 'Genre lookups are busy'});
+        }
+
+        if (err instanceof UpstreamError) {
+            console.error('genres upstream error:', err.message);
+            return res.status(502).json({error: 'Genre lookup failed'});
+        }
+
         console.error('genres error:', err);
         res.status(500).json({error: 'Internal error'});
     }

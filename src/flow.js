@@ -31,7 +31,14 @@ export function getYearlyTimeRange() {
         : 'medium_term';
 }
 
+class NoHistoryError extends Error {
+}
+
 function errorMessageFor(err) {
+    if (err instanceof NoHistoryError) {
+        return 'Spotify doesn’t have enough listening history for this period yet. Try the other period, or come back after listening a bit more.';
+    }
+
     if (err.message?.includes('429')) {
         return 'Too many requests right now. Please wait a minute and try again.';
     }
@@ -64,6 +71,10 @@ export async function startFlow(timeRange) {
         setStep('step-tracks', 'active');
         const topTracks = await getTopTracks(timeRange);
         setStep('step-tracks', 'done');
+
+        if (!topArtists.items?.length || !topTracks.items?.length) {
+            throw new NoHistoryError('No listening history for this period');
+        }
 
         setStep('step-genre', 'active');
         const topGenre = await getTopGenre(topArtists.items);

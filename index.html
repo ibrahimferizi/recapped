@@ -15,16 +15,19 @@
 </div>
 
 <div id="screen-connect" class="hidden">
-    <div class="hero-glow hero-glow-one"></div>
-    <div class="hero-glow hero-glow-two"></div>
+    <header class="app-header">
+        <div class="app-brand">Recapped</div>
 
-    <a class="sponsor-link sponsor-link-floating" href="https://github.com/sponsors/ibrahimferizi" target="_blank"
-       rel="noopener noreferrer">Sponsor</a>
+        <div class="app-header-actions">
+            <a class="sponsor-link" href="https://github.com/sponsors/ibrahimferizi" target="_blank"
+               rel="noopener noreferrer">Sponsor</a>
+        </div>
+    </header>
 
     <main class="hero">
         <h1>
             Your music.<br>
-            <span>Your story.</span>
+            Your story.
         </h1>
 
         <p class="hero-description">
@@ -47,10 +50,10 @@
         </button>
 
         <div class="beta-callout" id="beta-callout">
-            <div class="beta-callout-copy">
-                <span class="beta-callout-label">LIMITED BETA</span>
-                <p id="beta-callout-text">Only a few people can connect at a time. Join the queue to get your day.</p>
-            </div>
+            <p>
+                <strong>Limited beta.</strong>
+                <span id="beta-callout-text">Only a few people can connect at a time. Join the queue to get your day.</span>
+            </p>
 
             <button id="beta-info-btn" class="beta-callout-button" type="button">
                 <span id="beta-callout-action">Join the queue</span>
@@ -72,66 +75,35 @@
         </div>
     </main>
 
-    <section class="showcase">
-        <div class="showcase-heading">
-            <span class="showcase-label">FROM THE COMMUNITY</span>
-            <h2>See what people made.</h2>
-        </div>
+    <section class="showcase" id="showcase" aria-label="From the community">
+        <div class="showcase-stage" id="showcase-stage"></div>
 
-        <div class="showcase-stage">
-            <button
-                    class="showcase-arrow showcase-prev"
-                    id="showcase-prev"
-                    aria-label="Previous recap"
-            >
-            <span class="button-arrow" aria-hidden="true">
-                <svg viewBox="0 0 20 20" fill="none">
+        <div class="showcase-controls">
+            <button class="showcase-arrow" id="showcase-prev" type="button" aria-label="Previous recap">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                     <path d="M16 10H4M9 5L4 10L9 15"
                           stroke="currentColor"
                           stroke-width="1.8"
                           stroke-linecap="round"
                           stroke-linejoin="round"/>
                 </svg>
-            </span>
             </button>
 
-            <div class="showcase-card">
-                <img
-                        id="showcase-image"
-                        src="/images/showcase/recap-1.jpg"
-                        alt="Recapped music recap"
-                >
-
-                <div class="showcase-info">
-                    <div>
-                        <strong id="showcase-name">Beta tester</strong>
-                        <p id="showcase-caption">
-                            A personal snapshot of their listening.
-                        </p>
-                    </div>
-
-                    <span id="showcase-counter">01 / 04</span>
-                </div>
+            <div class="showcase-info" id="showcase-info">
+                <p id="showcase-caption"></p>
+                <span id="showcase-name"></span>
             </div>
 
-            <button
-                    class="showcase-arrow showcase-next"
-                    id="showcase-next"
-                    aria-label="Next recap"
-            >
-            <span class="button-arrow" aria-hidden="true">
-                <svg viewBox="0 0 20 20" fill="none">
+            <button class="showcase-arrow" id="showcase-next" type="button" aria-label="Next recap">
+                <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                     <path d="M4 10H16M11 5L16 10L11 15"
                           stroke="currentColor"
                           stroke-width="1.8"
                           stroke-linecap="round"
                           stroke-linejoin="round"/>
                 </svg>
-            </span>
             </button>
         </div>
-
-        <div class="showcase-dots" id="showcase-dots"></div>
     </section>
 
     <div class="beta-modal hidden" id="beta-modal">
@@ -142,7 +114,7 @@
                 &times;
             </button>
 
-            <div class="modal-label">LIMITED BETA</div>
+            <div class="modal-label">Limited beta</div>
 
             <h2>Recapped is still in development.</h2>
 
@@ -283,15 +255,15 @@
     <footer class="hero-footer">
         <div class="footer-main">
             <span>Built independently</span>
-            <span class="footer-separator">&#x2022;</span>
-            <span>Powered by the Spotify Web API</span>
+            <a class="spotify-attribution" href="https://open.spotify.com" target="_blank" rel="noopener noreferrer">
+                <img src="/images/spotify-icon-white.svg" alt="">
+                <span>Powered by the Spotify Web API</span>
+            </a>
         </div>
 
         <div class="footer-links">
             <button type="button" class="about-trigger">About</button>
-            <span class="footer-separator">&#x2022;</span>
             <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a>
-            <span class="footer-separator">&#x2022;</span>
             <a href="https://github.com/ibrahimferizi/recapped" target="_blank" rel="noopener noreferrer">
                 GitHub
             </a>
@@ -318,7 +290,7 @@
         <section id="recap-choice" class="recap-view">
 
             <div class="choice-content">
-                <span id="choice-label" class="section-label">YOUR LISTENING</span>
+                <span id="choice-label" class="section-label">Your listening</span>
 
                 <h1>Your story.</h1>
 
@@ -336,6 +308,9 @@
                         <span class="period-action-text">
                             All Time
                         </span>
+
+                        <img class="period-action-poster" src="/images/showcase/recap-2.jpg" alt="">
+                        <img class="period-action-poster" src="/images/showcase/recap-1.jpg" alt="">
 
                         <span class="period-action-arrow" aria-hidden="true">
                             <svg viewBox="0 0 20 20" fill="none">
@@ -359,6 +334,9 @@
                             This Year
                         </span>
 
+                        <img class="period-action-poster" src="/images/showcase/recap-3.jpg" alt="">
+                        <img class="period-action-poster" src="/images/showcase/recap-4.jpg" alt="">
+
                         <span class="period-action-arrow" aria-hidden="true">
                             <svg viewBox="0 0 20 20" fill="none">
                                 <path
@@ -381,7 +359,7 @@
 
             <div class="loading-content">
 
-                <span class="section-label">CREATING YOUR RECAP</span>
+                <span class="section-label">Creating your recap</span>
 
                 <h1>Putting it together.</h1>
 
@@ -433,30 +411,12 @@
             <div id="results-section">
 
                 <div class="results-heading">
+                    <h1>Choose your story.</h1>
 
-                    <div>
-                        <span class="section-label">YOUR RECAP</span>
-
-                        <h1>Choose your story.</h1>
-
-                        <p>
-                            Select the version you want to keep.
-                        </p>
-                    </div>
-
-                    <span class="results-resolution">
-                        1080 &#xD7; 1920
-                    </span>
-
+                    <p>
+                        Select the version you want to keep.
+                    </p>
                 </div>
-
-
-                <div id="skeleton-section" class="hidden">
-                    <div class="skeleton-card"></div>
-                    <div class="skeleton-card"></div>
-                    <div class="skeleton-card"></div>
-                </div>
-
 
                 <div id="cards-container">
 
@@ -491,7 +451,6 @@
                     </div>
 
                 </div>
-
 
                 <div class="results-actions">
 
@@ -543,22 +502,24 @@
 
                 </div>
 
-
-                <button
-                        id="btn-new-recap"
-                        class="new-recap-button"
-                >
-                    <span class="button-arrow" aria-hidden="true">
-                        <svg viewBox="0 0 20 20" fill="none">
+                <div class="results-links">
+                    <button id="btn-new-recap" class="new-recap-button">
+                        <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
                             <path d="M16 10H4M9 5L4 10L9 15"
                                   stroke="currentColor"
                                   stroke-width="1.8"
                                   stroke-linecap="round"
                                   stroke-linejoin="round"/>
                         </svg>
-                    </span>
-                    Create another recap
-                </button>
+                        <span>Create another recap</span>
+                    </button>
+
+                    <a class="spotify-attribution" href="https://open.spotify.com" target="_blank"
+                       rel="noopener noreferrer">
+                        <img src="/images/spotify-icon-white.svg" alt="">
+                        <span>Open Spotify</span>
+                    </a>
+                </div>
 
             </div>
 
@@ -568,7 +529,7 @@
 
             <div id="error-section" class="error-content">
 
-                <span class="section-label">RECAP ERROR</span>
+                <span class="section-label">Recap error</span>
 
                 <div class="error-icon">!</div>
 
@@ -611,18 +572,18 @@
 
     </main>
 
-    <footer class="hero-footer app-footer">
+    <footer class="hero-footer">
         <div class="footer-main">
             <span>Built independently</span>
-            <span class="footer-separator">&#x2022;</span>
-            <span>Powered by the Spotify Web API</span>
+            <a class="spotify-attribution" href="https://open.spotify.com" target="_blank" rel="noopener noreferrer">
+                <img src="/images/spotify-icon-white.svg" alt="">
+                <span>Powered by the Spotify Web API</span>
+            </a>
         </div>
 
         <div class="footer-links">
             <button type="button" class="about-trigger">About</button>
-            <span class="footer-separator">&#x2022;</span>
             <a href="/privacy.html" target="_blank" rel="noopener noreferrer">Privacy</a>
-            <span class="footer-separator">&#x2022;</span>
             <a href="https://github.com/ibrahimferizi/recapped" target="_blank" rel="noopener noreferrer">GitHub</a>
         </div>
     </footer>
@@ -637,7 +598,7 @@
             &times;
         </button>
 
-        <div class="modal-label">ABOUT RECAPPED</div>
+        <div class="modal-label">About Recapped</div>
 
         <h2>Your music, your story.</h2>
 

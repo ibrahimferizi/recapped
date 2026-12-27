@@ -21,8 +21,8 @@ function showGreeting(user) {
         : '';
 
     document.getElementById('choice-label').textContent = name
-        ? `HELLO, ${name.toUpperCase()}!`
-        : 'YOUR LISTENING';
+        ? `Hello, ${name}!`
+        : 'Your listening';
 }
 
 async function checkSession() {
